@@ -1,5 +1,24 @@
 # dialetto-builds
 
+## Para quem avalia este trabalho
+
+O Dialetto é uma plataforma web e mobile para músicos guardarem, versionarem e compartilharem faixas em andamento. Está no ar em [dialetto.club](https://dialetto.club) desde agosto de 2026. O código fica privado porque o produto vai ser lançado comercialmente; este repositório mostra como ele é construído, testado e publicado.
+
+**O que há no repositório privado**
+- **Front-end:** React 19 e TypeScript, Vite, TanStack Router, Query e Form, Tailwind 4 e i18next (português e inglês). Um só front serve web, PWA, iOS e Android.
+- **Back-end:** Supabase (Postgres com autorização por RLS, Auth, Storage, Realtime e Edge Functions) e um worker Node com ffmpeg no Fly.io para processar áudio.
+- **Mobile:** Capacitor, com plugins nativos em Java para tocar áudio em segundo plano e receber arquivos compartilhados de outros apps.
+- **Testes:** cerca de 660 arquivos e 5.500 testes, incluindo o modelo de permissões do banco, mais os fluxos E2E com Maestro deste repositório.
+
+**O que roda aqui**
+- **Quality:** testes, build, migrations e layout responsivo de cada branch do repositório privado que mudou.
+- **Build:** APK, simulador iOS e TestFlight.
+- **E2E:** emulador Android e simulador iOS.
+- **Deploy:** banco, Edge Functions e worker, sempre disparados à mão.
+
+Posso mostrar o código numa conversa ou entrevista, com a tela compartilhada.
+
+
 Ambiente dedicado para criar, testar e publicar builds do Dialetto (BETA).
 
 O código do app fica no repositório **privado** `lucasouzadev/dialetto`. Este repositório é **público** de propósito: o GitHub não cobra minutos de Actions em repositórios públicos, e foi a cota do repositório privado que acabou. Aqui moram só os workflows, os fluxos de teste E2E e alguns scripts. **Nenhum código do app é guardado aqui**: cada execução clona o privado com uma chave de leitura (`DIALETTO_DEPLOY_KEY`), constrói e descarta.
