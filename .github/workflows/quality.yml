@@ -1,4 +1,4 @@
-name: Quality (frontend, backend, responsive)
+name: Quality (frontend, backend, edge and db, responsive)
 
 # The private repository ran these gates itself until its Actions quota ran
 # out. Public repositories do not spend minutes, so they run here, against a
@@ -212,6 +212,42 @@ jobs:
           bash "$GITHUB_WORKSPACE/scripts/quiet-run.sh" "worker build" npm run build
           bash "$GITHUB_WORKSPACE/scripts/quiet-run.sh" "worker audit (critical)" npm audit --omit=dev --audit-level=critical
 
+  edge-and-db:
+    name: Edge Functions and local database #${{ strategy.job-index }}
+    needs: detect
+    if: needs.detect.outputs.refs != '[]'
+    # Pinned: ubuntu-latest moved to 26.04 and broke other jobs here.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ${{ fromJson(needs.detect.outputs.refs) }}
+    env:
+      VERBOSE: ${{ inputs.verbose && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/checkout-source
+        with:
+          ssh-key: ${{ secrets.DIALETTO_DEPLOY_KEY }}
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Deno (pinned)
+        run: npm install --prefix "$RUNNER_TEMP/deno" deno@2.9.9
+      - name: Edge Function tests
+        working-directory: src
+        env:
+          DENO: ${{ runner.temp }}/deno/node_modules/.bin/deno
+        run: bash "$GITHUB_WORKSPACE/scripts/quality-edge-tests.sh"
+      - name: SQL tests and race tests on a throwaway local PostgreSQL
+        if: always()
+        working-directory: src
+        run: bash "$GITHUB_WORKSPACE/scripts/quality-db-tests.sh"
+
   responsive:
     name: Responsive #${{ strategy.job-index }}
     needs: detect
@@ -257,7 +293,7 @@ jobs:
 
   record:
     name: Remember what was tested
-    needs: [detect, frontend, backend, responsive]
+    needs: [detect, frontend, backend, edge-and-db, responsive]
     if: always() && needs.detect.outputs.refs != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -283,7 +319,8 @@ jobs:
         env:
           F: ${{ needs.frontend.result }}
           B: ${{ needs.backend.result }}
+          E: ${{ needs.edge-and-db.result }}
           R: ${{ needs.responsive.result }}
         run: |
-          echo "frontend: $F · backend: $B · responsive: $R" >> "$GITHUB_STEP_SUMMARY"
+          echo "frontend: $F · backend: $B · edge-and-db: $E · responsive: $R" >> "$GITHUB_STEP_SUMMARY"
           echo "A failed commit is recorded as tested so it is not retried every 15 minutes; push a new commit or run manually with refs." >> "$GITHUB_STEP_SUMMARY"
