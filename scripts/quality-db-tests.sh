@@ -5,11 +5,12 @@
 # one line per failing FILE and the totals; VERBOSE=1 prints the full logs.
 # Usage: quality-db-tests.sh
 set -uo pipefail
-PGBIN="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)"
+PGBIN="$(find /usr/lib/postgresql -mindepth 2 -maxdepth 2 -type d -name bin 2>/dev/null | sort -V | tail -1)"
 [ -n "$PGBIN" ] || { echo "::error title=postgres::no PostgreSQL binaries on the runner"; exit 2; }
 export PATH="$PGBIN:$PATH"
 BASE="$(mktemp -d)"; mkdir -p "$BASE/sock"
 export PGHOST=127.0.0.1 PGPORT=54329 PGUSER=postgres
+# shellcheck disable=SC2329 # Called by the EXIT trap.
 cleanup() { pg_ctl -D "$BASE/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$BASE"; }
 trap cleanup EXIT
 run() { # run <label> <cmd...>: quiet unless VERBOSE=1

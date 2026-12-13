@@ -7,11 +7,12 @@
 # Usage: quality-edge-tests.sh   (env: DENO=path to the deno binary)
 set -uo pipefail
 DENO="${DENO:-deno}"
-cd supabase/functions
+cd supabase/functions || exit 2
+read -r -a flags <<< "${DENO_TEST_FLAGS:-}"
 pass=0; fail=0; failed=()
 while IFS= read -r f; do
   log="$(mktemp)"
-  if "$DENO" test --no-check ${DENO_TEST_FLAGS:-} --allow-env --allow-net=127.0.0.1 --allow-read "$f" >"$log" 2>&1; then
+  if "$DENO" test --no-check "${flags[@]}" --allow-env --allow-net=127.0.0.1 --allow-read "$f" >"$log" 2>&1; then
     pass=$((pass + 1))
   else
     fail=$((fail + 1)); failed+=("$f")
@@ -19,6 +20,10 @@ while IFS= read -r f; do
   fi
   rm -f "$log"
 done < <(find . -name '*.test.ts' | sort)
+if (( pass + fail == 0 )); then
+  echo "::error::No Edge Function tests discovered"
+  exit 2
+fi
 if [ "$fail" -eq 0 ]; then
   echo "PASS  edge function tests: $pass files"
   exit 0
