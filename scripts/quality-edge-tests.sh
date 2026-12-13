@@ -2,8 +2,7 @@
 # Runs every Edge Function Deno test file from the private source (cwd = the
 # source root) WITHOUT echoing test output: this repository is public. Prints
 # one line per failing FILE and the totals. VERBOSE=1 prints the full logs.
-# --no-check: the tests are behavior tests; type errors in newer Deno releases
-# (TS typed-array changes) would otherwise fail files that run fine.
+# Restore type checks one suite at a time while running the rest for behavior.
 # Usage: quality-edge-tests.sh   (env: DENO=path to the deno binary)
 set -uo pipefail
 DENO="${DENO:-deno}"
@@ -12,7 +11,9 @@ read -r -a flags <<< "${DENO_TEST_FLAGS:-}"
 pass=0; fail=0; failed=()
 while IFS= read -r f; do
   log="$(mktemp)"
-  if "$DENO" test --no-check "${flags[@]}" --allow-env --allow-net=127.0.0.1 --allow-read "$f" >"$log" 2>&1; then
+  check=(--no-check)
+  if [[ "$f" == ./notifications-push-dispatch/webPush.test.ts ]]; then check=(); fi
+  if "$DENO" test "${check[@]}" "${flags[@]}" --allow-env --allow-net=127.0.0.1 --allow-read "$f" >"$log" 2>&1; then
     pass=$((pass + 1))
   else
     fail=$((fail + 1)); failed+=("$f")
