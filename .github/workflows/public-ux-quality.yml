@@ -1,4 +1,4 @@
-name: Public UX QA (no private checkout, no artifacts)
+name: QA · Public
 
 on:
   workflow_dispatch:

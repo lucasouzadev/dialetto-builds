@@ -1,4 +1,4 @@
-name: Quality (frontend, backend, edge and db, responsive)
+name: Quality · App & services
 
 # The private repository ran these gates itself until its Actions quota ran
 # out. Public repositories do not spend minutes, so they run here, against a

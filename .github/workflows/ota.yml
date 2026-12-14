@@ -1,4 +1,4 @@
-name: OTA (verify / redeploy)
+name: OTA · Verify / redeploy
 
 # The over-the-air bundle is built by the Vercel deploy of the site, not here:
 # every production deploy also publishes /ota/latest.json and the zip it points

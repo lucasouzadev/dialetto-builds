@@ -1,22 +1,23 @@
-name: _Android APK (reusable)
+name: Internal · Mobile build
 
-# Builds the debug APK from the private Dialetto source and uploads it as an
-# artifact. Called by build.yml (which can also publish it as a Release) and by
-# e2e-android.yml. Not meant to be run on its own.
+# Called by Build and E2E. Only the selected platform allocates a runner.
 
 on:
   workflow_call:
     inputs:
+      platform:
+        type: string
+        required: true
       ref:
         description: Branch, tag or commit of lucasouzadev/dialetto
         type: string
         default: main
       artifact_name:
         type: string
-        default: dialetto-android-debug-apk
+        required: true
       artifact_days:
         type: number
-        default: 14
+        required: true
     outputs:
       build_number:
         description: Build number baked into the APK (versionCode)
@@ -36,6 +37,7 @@ env:
 
 jobs:
   apk:
+    if: inputs.platform == 'android'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -147,5 +149,54 @@ jobs:
         with:
           name: ${{ inputs.artifact_name }}
           path: src/frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: ${{ inputs.artifact_days }}
+
+  simulator:
+    if: inputs.platform == 'ios'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/checkout-source
+        with:
+          ssh-key: ${{ secrets.DIALETTO_DEPLOY_KEY }}
+          ref: ${{ inputs.ref }}
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - uses: ./.github/actions/setup-web
+
+      - name: Build the web bundle and sync it into ios/
+        working-directory: src/frontend
+        run: bun run cap:sync
+
+      - name: Compile for the iOS Simulator (unsigned)
+        working-directory: src/frontend
+        run: |
+          xcodebuild build \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet
+
+      # ditto keeps symlinks and bundle metadata that a plain zip would break.
+      - name: Package the .app
+        run: |
+          app="$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/App.app"
+          test -d "$app" || { echo "::error::App.app was not produced"; exit 1; }
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/App.app.zip"
+          echo "App.app: $(du -sh "$app" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: ${{ runner.temp }}/App.app.zip
           if-no-files-found: error
           retention-days: ${{ inputs.artifact_days }}

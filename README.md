@@ -36,20 +36,19 @@ O código do app fica no repositório **privado** `lucasouzadev/dialetto`. Este 
       └─ OTA .............. confere (e dispara) a atualização over-the-air
 ```
 
-**Nada aqui roda sozinho.** Tudo é `workflow_dispatch` (Actions → escolher o workflow → *Run workflow*). Um merge no repositório privado **não** faz deploy: você (ou o agente) roda o workflow.
+Build, E2E, OTA e deploys são manuais. Quality e os dois testes de UX têm agendamentos. CI valida PRs e o Check também roda após mudanças relevantes na main. O QA público roda ainda em PRs que alteram seus arquivos. Um merge no privado não dispara os deploys deste repositório.
 
 ## Workflows
 
 | Workflow | Para quê | Entradas principais |
 |---|---|---|
 | **Build** | APK de debug, app de simulador iOS, TestFlight | `target`, `ref`, `publish_release` |
-| **E2E (Android emulator)** | Constrói o APK, abre um emulador e roda os fluxos Maestro | `ref`, `tags` |
-| **E2E (iOS simulator)** | Constrói para o simulador, abre um iPhone e roda os fluxos | `ref`, `tags` |
+| **E2E · Maestro** | Compila e testa uma plataforma por execução | `platform`, `ref`, `tags` |
 | **Supabase deploy** | Aplica migrations e faz deploy das Edge Functions | `ref`, `dry_run`, `deploy_migrations`, `deploy_functions`, … |
 | **Worker deploy** | Testa e faz deploy do worker no Fly.io, com health check | `ref`, `skip_tests`, `skip_health` |
 | **OTA** | Confere o que os apps instalados receberiam; `redeploy` pede o deploy ao Vercel | `action`, `ref` |
 | **Quality** | Frontend (testes, build, PWA, `cap sync`), backend (migrations, worker) e layout responsivo nas branches do privado cujo commit mudou. Roda sozinho a cada 15 min e manualmente (`refs`, `verbose`). Logs só com contagens e nomes que falham; sem artefatos | `refs`, `verbose` |
-| **Check** | Valida os próprios workflows e fluxos (automático, sem secrets) | — |
+| **CI · Workflows & Maestro** | Valida os próprios workflows e fluxos (automático, sem secrets) | — |
 
 `ref` é a branch, tag ou commit de `lucasouzadev/dialetto` (padrão `main`).
 
@@ -59,6 +58,8 @@ O código do app fica no repositório **privado** `lucasouzadev/dialetto`. Este 
 - `ios-testflight`: arquiva, assina e envia ao App Store Connect. **Envia e-mails da Apple a você e aos testadores**: rode de propósito. Usa o Environment `ios-release` (veja a segurança abaixo).
 
 ### E2E
+Use `e2e.yml` com `platform=android` ou `platform=ios` no lugar de `e2e-android.yml` e `e2e-ios.yml`. Para login, configure apenas os secrets abaixo. Os campos públicos `qa_email` e `qa_password` foram removidos. Build e E2E chamam `_mobile.yml` internamente. Cada teste recebe só o binário em um runner separado do checkout privado.
+
 Os fluxos ficam em `e2e/flows` (YAML do [Maestro](https://maestro.mobile.dev), versão fixada e verificada por checksum). Cada execução sobe como artefato o relatório, os screenshots, o log (Android) ou a gravação de tela (iOS), e o resumo do job lista cada fluxo. Isso permite diagnosticar uma falha sem ninguém com o celular na mão.
 
 - **Sem conta de teste** (`E2E_EMAIL` / `E2E_PASSWORD` ausentes) só rodam os fluxos sem login (`01-smoke`).
@@ -141,6 +142,6 @@ Com acesso a este repositório, o agente pode disparar os workflows e ler os res
 - **`This token can WRITE` no checkout, mesmo com `Contents: Read-only`**: versões antigas do script confundiam o papel da conta no repositório com o escopo do token. Use a versão atual do workflow; mantenha o token limitado ao `dialetto` com `Contents: Read-only`. Não aumente permissões para resolver esse erro.
 - **`error in libcrypto` / `Permission denied (publickey)` no checkout**: o secret `DIALETTO_DEPLOY_KEY` chegou **malformado** (típico ao copiar de um editor do Windows: quebras `\r\n` ou falta da quebra de linha final). O script `scripts/checkout-private-source.sh` repara esses casos e, quando não dá, diz o motivo no log: chave **pública** colada por engano, chave **com senha** (gere com `-N ""`) ou arquivo incompleto. O log também mostra o **fingerprint** da chave; confira que ele é o mesmo que o GitHub mostra em *Deploy keys* do `dialetto`. Se o editor insistir em estragar a chave, guarde no secret o **base64 do arquivo** (`base64 -w0 dialetto-builds-key`; no PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("dialetto-builds-key"))`): o script aceita os dois formatos.
 - **`Permission denied (publickey)` com a chave legível** (o log mostra o fingerprint): a chave pública não está em *Deploy keys* do `dialetto`, ou está em outro repositório.
-- **`build.gradle no longer reads GITHUB_RUN_NUMBER`**: o app mudou a forma de ler o `versionCode`; ajuste o passo "Point versionCode at the build number" em `_android-apk.yml`.
+- **`build.gradle no longer reads GITHUB_RUN_NUMBER`**: o app mudou a forma de ler o `versionCode`; ajuste o passo "Point versionCode at the build number" em `_mobile.yml`.
 - **TestFlight recusa o build por número repetido ou menor**: aumente `BUILD_NUMBER_OFFSET`.
 - **O app instalado não atualiza por cima do APK novo**: o número do build é menor que o instalado ou a assinatura é diferente (chave de debug em vez do `.jks`).

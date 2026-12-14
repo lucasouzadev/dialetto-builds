@@ -1,16 +1,14 @@
-name: E2E (Android emulator)
-
-# Builds the debug APK, boots an Android emulator, installs it and runs the
-# Maestro flows in e2e/flows. The report, a log, screenshots and the final
-# screen are uploaded as the "e2e-android-output" artifact, and the job summary
-# lists each flow -- so a failure can be diagnosed without anyone holding a phone.
-#
-# The flows tagged "login" need a dedicated test account (secrets E2E_EMAIL and
-# E2E_PASSWORD); without them only the no-account flows run.
+name: E2E · Maestro
+run-name: E2E ${{ inputs.platform }} @ ${{ inputs.ref }}
 
 on:
   workflow_dispatch:
     inputs:
+      platform:
+        description: Device to test
+        type: choice
+        required: true
+        options: [android, ios]
       ref:
         description: Branch, tag or commit of lucasouzadev/dialetto to test
         type: string
@@ -19,43 +17,36 @@ on:
         description: "Only run flows with these Maestro tags (comma separated, e.g. smoke). Empty = all."
         type: string
         default: ""
-      qa_email:
-        description: "THROWAWAY test account e-mail (inputs of a public repo are visible: never a real account). Empty = use the E2E_EMAIL secret."
-        type: string
-        default: ""
-      qa_password:
-        description: "THROWAWAY test account password. Empty = use the E2E_PASSWORD secret."
-        type: string
-        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: e2e-android
+  group: e2e-${{ inputs.platform }}
   cancel-in-progress: false
 
 jobs:
   build:
-    uses: ./.github/workflows/_android-apk.yml
+    uses: ./.github/workflows/_mobile.yml
     with:
+      platform: ${{ inputs.platform }}
       ref: ${{ inputs.ref }}
-      artifact_name: e2e-android-apk
+      artifact_name: ${{ inputs.platform == 'android' && 'e2e-android-apk' || 'e2e-ios-app' }}
       artifact_days: 2
     secrets: inherit
 
   test:
-    name: Run the flows on an emulator
+    name: Maestro · ${{ inputs.platform }}
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.platform == 'android' && 'ubuntu-latest' || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/download-artifact@v4
         with:
-          name: e2e-android-apk
-          path: apk
+          name: ${{ inputs.platform == 'android' && 'e2e-android-apk' || 'e2e-ios-app' }}
+          path: binary
 
       - uses: actions/setup-java@v4
         with:
@@ -66,19 +57,21 @@ jobs:
 
       # Hardware acceleration for the emulator (standard runners expose /dev/kvm
       # but not to the runner user).
-      - name: Enable KVM
+      - name: Enable KVM (android)
+        if: inputs.platform == 'android'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run the flows
+      - name: Run the flows (android)
+        if: inputs.platform == 'android'
         uses: reactivecircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
         env:
-          APK_PATH: apk/app-debug.apk
+          APK_PATH: binary/app-debug.apk
           E2E_OUT: e2e-output
-          E2E_EMAIL: ${{ inputs.qa_email || secrets.E2E_EMAIL }}
-          E2E_PASSWORD: ${{ inputs.qa_password || secrets.E2E_PASSWORD }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
           E2E_TAGS: ${{ inputs.tags }}
         with:
           api-level: 34
@@ -89,11 +82,21 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash e2e/run-android.sh
 
+      - name: Run the flows (ios)
+        if: inputs.platform == 'ios'
+        env:
+          APP_ZIP: binary/App.app.zip
+          E2E_OUT: e2e-output
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          E2E_TAGS: ${{ inputs.tags }}
+        run: bash e2e/run-ios.sh
+
       - name: Upload the results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-android-output
+          name: e2e-${{ inputs.platform }}-output
           path: e2e-output
           if-no-files-found: warn
           retention-days: 7
