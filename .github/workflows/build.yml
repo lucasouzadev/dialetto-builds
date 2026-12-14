@@ -1,4 +1,4 @@
-name: Build (Android APK / iOS / TestFlight)
+name: Build · APK / iOS / TestFlight
 
 # Manual only: Actions -> "Build" -> Run workflow. Builds the Capacitor shells
 # from the SAME web bundle that ships to the web, from the private source repo.
@@ -48,8 +48,11 @@ concurrency:
 jobs:
   android-apk:
     if: inputs.target == 'android-apk' || inputs.target == 'android-and-ios-check'
-    uses: ./.github/workflows/_android-apk.yml
+    uses: ./.github/workflows/_mobile.yml
     with:
+      platform: android
+      artifact_name: dialetto-android-debug-apk
+      artifact_days: 14
       ref: ${{ inputs.ref }}
     secrets: inherit
 
@@ -112,8 +115,10 @@ jobs:
 
   ios-check:
     if: inputs.target == 'ios-check' || inputs.target == 'android-and-ios-check'
-    uses: ./.github/workflows/_ios-simulator.yml
+    uses: ./.github/workflows/_mobile.yml
     with:
+      platform: ios
+      artifact_name: dialetto-ios-simulator-app
       ref: ${{ inputs.ref }}
       artifact_days: 1
     secrets: inherit

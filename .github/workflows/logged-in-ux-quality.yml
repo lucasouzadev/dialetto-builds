@@ -1,4 +1,4 @@
-name: Logged-in UX QA (QA account, no artifacts)
+name: QA · Signed in
 
 # Needs two REPOSITORY secrets the maintainer registers by hand:
 #   QA_EMAIL (the account e-mail; the login field is type=email), QA_PASSWORD
