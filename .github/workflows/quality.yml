@@ -324,3 +324,22 @@ jobs:
         run: |
           echo "frontend: $F · backend: $B · edge-and-db: $E · responsive: $R" >> "$GITHUB_STEP_SUMMARY"
           echo "A failed commit is recorded as tested so it is not retried every 15 minutes; push a new commit or run manually with refs." >> "$GITHUB_STEP_SUMMARY"
+
+  idle:
+    name: Nothing new to test
+    needs: detect
+    if: needs.detect.outputs.refs == '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # A run with no new commit tests nothing: every test job is "skipped", so
+      # the run itself shows green. Say so in the run's summary, so a green run
+      # is not read as "the tests pass".
+      - name: Say that nothing was tested
+        run: |
+          {
+            echo "### Nenhum branch mudou desde a última execução"
+            echo ""
+            echo "Esta execução **não testou nada**: os jobs de teste ficaram *skipped*. Isso não é aprovação."
+            echo "Para o estado atual, veja a última execução que testou o commit de cada branch."
+          } >> "$GITHUB_STEP_SUMMARY"
