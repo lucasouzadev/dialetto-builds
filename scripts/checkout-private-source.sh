@@ -39,6 +39,12 @@ if ! [[ "$REF" =~ ^[A-Za-z0-9._/-]+$ ]]; then
   fail "ref '$REF' has characters a branch, tag or commit never has."
 fi
 
+# git fetch takes a branch, a tag or a FULL commit sha; an abbreviated sha
+# (what GitHub shows, e.g. 432b2e5) fails later with "couldn't find remote ref".
+if [[ "$REF" =~ ^[0-9a-f]{7,39}$ ]]; then
+  fail "ref '$REF' looks like a short commit sha. Use the full 40-character sha or the branch name."
+fi
+
 umask 077
 dir="$(mktemp -d)"
 trap 'rm -rf "$dir"' EXIT

@@ -26,7 +26,7 @@ on:
           - android-and-ios-check
           - ios-testflight
       ref:
-        description: Branch, tag or commit of lucasouzadev/dialetto to build
+        description: Branch, tag or full 40-character commit sha of lucasouzadev/dialetto to build
         type: string
         default: main
       publish_release:

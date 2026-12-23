@@ -10,7 +10,7 @@ on:
         required: true
         options: [android, ios]
       ref:
-        description: Branch, tag or commit of lucasouzadev/dialetto to test
+        description: Branch, tag or full 40-character commit sha of lucasouzadev/dialetto to test
         type: string
         default: main
       tags:
