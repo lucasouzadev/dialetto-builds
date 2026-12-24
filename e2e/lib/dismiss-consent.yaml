@@ -1,9 +1,10 @@
 # The cookie/storage notice can sit over the first screen of a fresh install.
-# Taps it away when it is there, does nothing when it is not.
+# Taps it away when it is there, does nothing when it is not. Declines the
+# optional measurement so test runs never send usage events.
 appId: club.dialetto.app
 ---
 - runFlow:
     when:
-      visible: "Continue|Continuar"
+      visible: "Continue|Continuar|Essential only|Só o essencial"
     commands:
-      - tapOn: "Continue|Continuar"
+      - tapOn: "Continue|Continuar|Essential only|Só o essencial"
