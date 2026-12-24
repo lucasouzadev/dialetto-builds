@@ -7,7 +7,7 @@ O Dialetto é uma plataforma web e mobile para músicos guardarem, versionarem e
 **O que há no repositório privado**
 - **Front-end:** React 19 e TypeScript, Vite, TanStack Router, Query e Form, Tailwind 4 e i18next (português e inglês). Um só front serve web, PWA, iOS e Android.
 - **Back-end:** Supabase (Postgres com autorização por RLS, Auth, Storage, Realtime e Edge Functions) e um worker Node com ffmpeg no Fly.io para processar áudio, extrair o áudio de vídeos e sincronizar letras.
-- **Mobile:** Capacitor, com plugins nativos em Java no Android e em Swift no iOS para tocar áudio em segundo plano, e receber arquivos compartilhados de outros apps. Push pelo APNs e pelo FCM, sessão no Keychain e no Keystore, e atualizações OTA assinadas.
+- **Mobile:** Capacitor, com plugins nativos em Java no Android e em Swift no iOS para tocar áudio em segundo plano e receber arquivos compartilhados de outros apps. Push pelo APNs e pelo FCM, sessão no Keychain e no Keystore, e atualizações OTA assinadas.
 - **Testes:** cerca de 710 arquivos de teste no repositório (mais de 6.000 testes só no front-end), incluindo o modelo de permissões do banco, mais os fluxos E2E com Maestro deste repositório.
 
 **O que roda aqui**
