@@ -9,7 +9,7 @@ on:
         type: string
         required: true
       ref:
-        description: Branch, tag or commit of lucasouzadev/dialetto
+        description: Branch, tag or full 40-character commit sha of lucasouzadev/dialetto
         type: string
         default: main
       artifact_name:

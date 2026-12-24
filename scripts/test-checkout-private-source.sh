@@ -68,6 +68,7 @@ check "garbage"                           1 "does not start with a private-key h
 check "a truncated key"                   1 "cannot parse"                   DEPLOY_KEY="$(head -n 3 good)"
 check "an unknown ref"                    1 "failed"                         DEPLOY_KEY="$key_clean" REF=does-not-exist
 check "a ref with shell characters"       1 "characters a branch"            DEPLOY_KEY="$key_clean" REF='main;rm -rf /'
+check "a short commit sha as ref"         1 "full 40-character"              DEPLOY_KEY="$key_clean" REF="${head_sha:0:7}"
 
 # --- GitHub token mode, against a stub of the GitHub API ----------------------
 cat > stub_api.py <<'PY'
